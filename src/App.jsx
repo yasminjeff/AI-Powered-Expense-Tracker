@@ -16,6 +16,8 @@ export default function App() {
   const [expenses, setExpenses] = useState([])
   const [loading, setLoading] = useState(false)
   const [success, setSuccess] = useState(false)
+  const [insight, setInsight] = useState('')
+  const [analyzing, setAnalyzing] = useState(false)
 
   useEffect(() => { fetchExpenses() }, [])
 
@@ -47,6 +49,23 @@ export default function App() {
     fetchExpenses()
   }
 
+  const analyzeExpenses = async () => {
+    setAnalyzing(true)
+    setInsight('')
+    try {
+      const res = await fetch('http://localhost:3001/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expenses })
+      })
+      const data = await res.json()
+      setInsight(data.insight || data.error)
+    } catch {
+      setInsight('Could not connect to AI. Make sure backend is running.')
+    }
+    setAnalyzing(false)
+  }
+
   const chartData = CATEGORIES.map(cat => ({
     name: cat,
     total: expenses.filter(e => e.category === cat).reduce((sum, e) => sum + e.amount, 0)
@@ -58,20 +77,17 @@ export default function App() {
     <div className="min-h-screen bg-gray-50 p-4">
       <div className="max-w-2xl mx-auto space-y-6">
 
-        {/* Header */}
         <div className="text-center pt-6">
           <h1 className="text-2xl font-semibold text-gray-800">💸 Expense Tracker</h1>
           <p className="text-gray-400 text-sm mt-1">Track your spending, stay in control</p>
         </div>
 
-        {/* Total card */}
         <div className="bg-purple-600 rounded-2xl p-5 text-white text-center">
           <p className="text-purple-200 text-sm mb-1">Total Spent</p>
           <p className="text-4xl font-semibold">RM {totalSpent.toFixed(2)}</p>
           <p className="text-purple-200 text-sm mt-1">{expenses.length} expenses recorded</p>
         </div>
 
-        {/* Chart */}
         {chartData.length > 0 && (
           <div className="bg-white rounded-2xl p-5 border border-gray-100">
             <h2 className="text-sm font-medium text-gray-500 mb-4">Spending by category</h2>
@@ -90,7 +106,28 @@ export default function App() {
           </div>
         )}
 
-        {/* Add expense form */}
+        {/* AI Insights */}
+        <div className="bg-white rounded-2xl p-5 border border-gray-100">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-medium text-gray-500">🤖 AI Spending Insights</h2>
+            <button
+              onClick={analyzeExpenses}
+              disabled={analyzing || expenses.length === 0}
+              className="text-sm bg-purple-600 hover:bg-purple-700 text-white px-4 py-1.5 rounded-xl transition-colors disabled:opacity-50"
+            >
+              {analyzing ? 'Analyzing...' : 'Analyze my spending'}
+            </button>
+          </div>
+          {insight && (
+            <div className="text-sm text-gray-700 whitespace-pre-line leading-relaxed bg-purple-50 rounded-xl p-4">
+              {insight}
+            </div>
+          )}
+          {!insight && !analyzing && (
+            <p className="text-xs text-gray-400">Click the button to get AI-powered insights on your spending habits.</p>
+          )}
+        </div>
+
         <div className="bg-white rounded-2xl p-5 border border-gray-100">
           <h2 className="text-sm font-medium text-gray-500 mb-4">Add new expense</h2>
           <div className="space-y-3">
@@ -128,7 +165,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* Expenses list */}
         {expenses.length > 0 && (
           <div className="bg-white rounded-2xl p-5 border border-gray-100">
             <h2 className="text-sm font-medium text-gray-500 mb-4">Recent expenses</h2>
